@@ -339,15 +339,15 @@ def build_report(base, r, v, p, results, A, B, mu, units=None, jmax=dvr.JMAX,
     try:
         figs = make_figures(r, v, p, results, A, B, f"{base}_assets")
     except Exception as e:                       # never let plotting kill a run
-        print(f"[dvr] aviso: figuras falharam ({e}); PDF so com as tabelas.",
+        print(f"[dvr] warning: figures failed ({e}); PDF with the tables only.",
               file=sys.stderr)
         figs = {}                                # make_tex omits every figure
     tex = make_tex(base, p, results, figs, mu, units, jmax, temps)
 
     exe = _find_pdflatex()
     if not exe:
-        print(f"[dvr] pdflatex nao encontrado; deixei {tex} + figuras para "
-              "compilar manualmente.", file=sys.stderr)
+        print(f"[dvr] pdflatex not found; left {tex} + figures to "
+              "compile manually.", file=sys.stderr)
         return None
     for _ in range(2):                           # 2 passes settle longtable
         proc = subprocess.run(
@@ -356,7 +356,7 @@ def build_report(base, r, v, p, results, A, B, mu, units=None, jmax=dvr.JMAX,
     pdf = f"{base}_report.pdf"
     if proc.returncode != 0 or not os.path.exists(pdf):
         tail = "\n".join(proc.stdout.splitlines()[-15:])
-        print(f"[dvr] pdflatex falhou:\n{tail}", file=sys.stderr)
+        print(f"[dvr] pdflatex failed:\n{tail}", file=sys.stderr)
         return None
     print(f"[dvr] PDF: {pdf}")
     if sys.platform == "win32":

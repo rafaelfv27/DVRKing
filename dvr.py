@@ -12,6 +12,7 @@ article-style LaTeX PDF (tables + figures) unless --no-pdf.
 
 Units: bohr / hartree internally; output in cm-1 (legacy conversion factor).
 """
+
 import argparse
 import os
 import sys
@@ -332,48 +333,50 @@ def report(out, p, results, units=None, jmax=JMAX, temps=TEMPS):
     w = out.write
     if units:
         ru, eu, how = units
-        w("UNIDADES DO CSV (convertidas para bohr/hartree)\n" + "-" * 46 + "\n")
+        w("CSV UNITS (converted to bohr/hartree)\n" + "-" * 46 + "\n")
         w(f" r = {ru}  ({how['r']})\n V = {eu}  ({how['E']})\n\n")
-    w("AJUSTE RYDBERG 6 (unidades atomicas)\n" + "-" * 46 + "\n")
-    w(f" Re (dist. equilibrio, bohr) = {p['Re']:.12f}\n")
-    w(f" xe (energia equilibrio, hartree) = {p['xe']:.12e}\n")
+    w("RYDBERG 6 FIT (atomic units)\n" + "-" * 46 + "\n")
+    w(f" Re (equilibrium dist., bohr) = {p['Re']:.12f}\n")
+    w(f" xe (equilibrium energy, hartree) = {p['xe']:.12e}\n")
     w(f" De (hartree) = {p['De']:.12e}   ({p['De']*CM:.6f} cm-1)\n")
     for k in ("c1", "c2", "c3", "c4", "c5", "c6"):
         w(f" {k} = {p[k]:.12e}\n")
-    w(f" rms do ajuste = {p['rms']:.3e} hartree\n\n")
+    w(f" fit rms = {p['rms']:.3e} hartree\n\n")
 
     ref = spectro_constants(results[0])   # J=0 constants feed alfae/gamae of J!=0
     for J, E in results.items():
         Ecm = E * CM
         w(f"J = {J}\n")
-        w("ENERGIA VIBRACIONAL (cm-1)\n" + "-" * 46 + "\n")
+        w("VIBRATIONAL ENERGY (cm-1)\n" + "-" * 46 + "\n")
         for i, e in enumerate(Ecm, 1):
             w(f"{i:6d}   {e:.13f}\n")
-        w("\nESPECTRO VIBRACIONAL (cm-1)\n" + "-" * 46 + "\n")
+        w("\nVIBRATIONAL SPECTRUM (cm-1)\n" + "-" * 46 + "\n")
         for i in range(1, len(Ecm)):
             w(f"{i:6d}   {Ecm[i] - Ecm[0]:.13f}\n")
-        w("\nDIFERENCA ENTRE OS NIVEIS VIBRACIONAIS (cm-1)\n" + "-" * 46 + "\n")
+        w("\nDIFFERENCE BETWEEN VIBRATIONAL LEVELS (cm-1)\n" + "-" * 46 + "\n")
         for i in range(len(Ecm) - 1):
             w(f"{i + 1:6d}   {Ecm[i + 1] - Ecm[i]:.13f}\n")
         we, wexe, weye = spectro_constants(E)
-        w("\nCONSTANTES ESPECTROSCOPICAS\n" + "-" * 46 + "\n")
+        w("\nSPECTROSCOPIC CONSTANTS\n" + "-" * 46 + "\n")
         w(f" WE(cm-1)   = {we:.13f}\n")
         w(f" WEXE(cm-1) = {wexe:.13f}\n")
         w(f" WEYE(cm-1) = {weye:.13e}\n")
-        alfae, gamae = alfae_gamae(E, *ref)   # sempre com as constantes do J=0
+        alfae, gamae = alfae_gamae(E, *ref)   # always with the J=0 constants
         w(f" ALFAE(cm-1)= {alfae:.13e}\n")
         w(f" GAMAE(cm-1)= {gamae:.13e}\n")
         if J:
-            w(" (das energias deste run com WE/WEXE/WEYE do J=0: a metodologia)\n")
+            w(" (from this run's energies with the J=0 WE/WEXE/WEYE: the "
+              "methodology)\n")
         else:
-            w(" (residuo de consistencia, nao constantes: em J=0 o fator J(J+1)\n"
-              "  zera e o +4WE-23WEYE da formula cancela a parte vibracional,\n"
-              "  entao sobra ~0. Longe de zero = constantes e niveis de runs\n"
-              "  diferentes. Os alfae/gamae fisicos sao os do J=1.)\n")
+            w(" (consistency residual, not constants: at J=0 the J(J+1)\n"
+              "  factor vanishes and the +4WE-23WEYE of the formula cancels the\n"
+              "  vibrational part, so ~0 is left. Far from zero = constants and\n"
+              "  levels from different runs. The physical alfae/gamae are those\n"
+              "  of J=1.)\n")
         w("\n")
 
     alfae, gamae, Be, Bv = rot_constants(results[0], results[1])
-    w("CONSTANTES ROTACIONAIS (de Bv = (E_v(J=1)-E_v(J=0))/2)\n" + "-" * 46 + "\n")
+    w("ROTATIONAL CONSTANTS (from Bv = (E_v(J=1)-E_v(J=0))/2)\n" + "-" * 46 + "\n")
     for v, b in enumerate(Bv):
         w(f" B{v}(cm-1) = {b:.13e}\n")
     w(f" BE(cm-1)    = {Be:.13e}\n")
@@ -386,15 +389,15 @@ def report(out, p, results, units=None, jmax=JMAX, temps=TEMPS):
     n = len(results[0])
     dev = dunham(np.arange(n), 0, c) - results[0] * CM
     i = int(np.argmax(np.abs(dev)))
-    w("\nEXPANSAO DE DUNHAM (Baggio 2017, eq. 5)\n" + "-" * 46 + "\n")
+    w("\nDUNHAM EXPANSION (Baggio 2017, eq. 5)\n" + "-" * 46 + "\n")
     w(" eps(v,J) = we(v+1/2) - wexe(v+1/2)^2 + weye(v+1/2)^3\n")
     w("            + [Be - alfae(v+1/2) + gamae(v+1/2)^2] J(J+1)\n")
-    w(" com as constantes do J=0 e o alfae/gamae da metodologia dos dois runs\n")
+    w(" with the J=0 constants and the alfae/gamae of the two-run methodology\n")
     w(f" De (cm-1) = {De_cm:.6f}\n")
     w(f" vmax  (eq. 6, eps(v,0) < De)     = {vmax}\n")
     w(f" vmax  (eq. 10, Bv > 0)           = {vmax_ok}\n")
-    w(f" desvio Dunham-DVR em J=0 sobre os {n} niveis do DVR: max {dev[i]:+.4f}"
-      f" cm-1 em v={i}, rms {np.sqrt(np.mean(dev**2)):.4f}\n")
+    w(f" Dunham-DVR deviation at J=0 over the {n} DVR levels: max {dev[i]:+.4f}"
+      f" cm-1 at v={i}, rms {np.sqrt(np.mean(dev**2)):.4f}\n")
     jj = range(jmax + 1)
     w("\n eps(v,J) (cm-1)\n")
     w("     v" + "".join(f"{'J=' + str(j):>17}" for j in jj) + "\n")
@@ -403,14 +406,14 @@ def report(out, p, results, units=None, jmax=JMAX, temps=TEMPS):
 
     if temps is not None and len(temps):
         t = thermo(temps, c, vmax_ok)
-        w("\nFUNCAO DE PARTICAO E TERMODINAMICA ROVIBRACIONAL\n" + "-" * 46
+        w("\nROVIBRATIONAL PARTITION FUNCTION AND THERMODYNAMICS\n" + "-" * 46
           + "\n")
-        w(" Q(T) = soma_v soma_J (2J+1) exp(-[eps(v,J)-eps(0,0)]*hc/kT),\n")
-        w(f" soma dupla explicita ate v = {vmax_ok} (eq. 10, Bv > 0) e "
+        w(" Q(T) = sum_v sum_J (2J+1) exp(-[eps(v,J)-eps(0,0)]*hc/kT),\n")
+        w(f" explicit double sum up to v = {vmax_ok} (eq. 10, Bv > 0) and "
           f"J = {t['Jmax']}.\n")
-        w(" Zero em eps(0,0): Q->1, U->0, S->0 quando T->0. Contribuicao\n")
-        w(" rovibracional apenas -- sem translacao, sem eletronica, sem pV\n")
-        w(" (entao H = U e G = A).\n\n")
+        w(" Zero at eps(0,0): Q->1, U->0, S->0 as T->0. Rovibrational\n")
+        w(" contribution only -- no translation, no electronic, no pV\n")
+        w(" (so H = U and G = A).\n\n")
         w(f"{'T (K)':>9}{'Q':>15}{'U (kJ/mol)':>14}{'Cv (J/mol/K)':>15}"
           f"{'S (J/mol/K)':>14}{'G (kJ/mol)':>14}\n")
         for i, tt in enumerate(t["T"]):
@@ -447,25 +450,26 @@ def run_analysis(csv_path, mu, r_unit=None, e_unit=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("csv", help="CSV com colunas r (bohr), V (hartree)")
+    ap.add_argument("csv", help="CSV with columns r (bohr), V (hartree)")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--mass", type=float,
-                   help="massa reduzida em massas de eletron")
+                   help="reduced mass in electron masses")
     g.add_argument("--mass-amu", type=float, dest="mass_amu",
-                   help="massa reduzida em amu (convertida x1822.88839)")
+                   help="reduced mass in amu (converted x1822.88839)")
     ap.add_argument("--r-unit", choices=sorted(R_TO_BOHR), dest="r_unit",
-                    help="unidade da coluna r (padrao: detecta do CSV)")
+                    help="unit of the r column (default: detected from the CSV)")
     ap.add_argument("--e-unit", choices=sorted(E_TO_HARTREE), dest="e_unit",
-                    help="unidade da coluna V (padrao: detecta do CSV)")
+                    help="unit of the V column (default: detected from the CSV)")
     ap.add_argument("--jmax", type=int, default=JMAX,
-                    help=f"maior J tabulado por Dunham (padrao: {JMAX}). O DVR "
-                         "so roda em J=0 e 1; o resto e extrapolado pela eq. 5")
+                    help=f"highest J tabulated by Dunham (default: {JMAX}). The "
+                         "DVR only runs at J=0 and 1; the rest is extrapolated "
+                         "by eq. 5")
     ap.add_argument("--temps", type=str, default=None,
-                    help="temperaturas (K) da tabela termodinamica, separadas "
-                         f"por virgula (padrao: {TEMPS[0]:g}..{TEMPS[-1]:g}). "
-                         "Vazio (--temps '') pula a tabela")
+                    help="temperatures (K) of the thermodynamic table, comma "
+                         f"separated (default: {TEMPS[0]:g}..{TEMPS[-1]:g}). "
+                         "Empty (--temps '') skips the table")
     ap.add_argument("--no-pdf", action="store_true",
-                    help="pula geracao do relatorio LaTeX/PDF")
+                    help="skip the LaTeX/PDF report")
     args = ap.parse_args(argv)
 
     temps = TEMPS if args.temps is None else tuple(
@@ -476,7 +480,7 @@ def main(argv=None):
     elif args.mass is not None:
         mu = args.mass
     else:
-        ap.error("informe a massa reduzida: --mass (massas de eletron) ou "
+        ap.error("give the reduced mass: --mass (electron masses) or "
                  "--mass-amu (amu)")
 
     r, v, p, results, A, B, units = run_analysis(args.csv, mu,
@@ -489,21 +493,22 @@ def main(argv=None):
         report(f, p, results, units, args.jmax, temps)
     report(sys.stdout, p, results, units, args.jmax, temps)
     ru, eu, how = units
-    print(f"\n[dvr] unidades do CSV: r = {ru} ({how['r']}), "
+    print(f"\n[dvr] CSV units: r = {ru} ({how['r']}), "
           f"V = {eu} ({how['E']})")
     if how["r"] == "ambiguous":
-        print(f"[dvr] AVISO: nada no CSV diz a unidade de r, e Re = "
-              f"{r[np.argmin(v)]:.2f} bohr e plausivel tanto em bohr quanto em "
-              "angstrom. Assumi bohr. Se estiver errado, rode com "
-              "--r-unit angstrom (ou nomeie a coluna, ex. 'radii_bohr').",
+        print(f"[dvr] WARNING: nothing in the CSV tells the unit of r, and Re = "
+              f"{r[np.argmin(v)]:.2f} bohr is plausible both in bohr and in "
+              "angstrom. Assumed bohr. If that is wrong, run with "
+              "--r-unit angstrom (or name the column, e.g. 'radii_bohr').",
               file=sys.stderr)
     if how["E"] == "guess":
-        print(f"[dvr] AVISO: nada no CSV nomeia a unidade de V; deduzi {eu} da "
-              "profundidade do poco. O criterio erra em poco raso (um poco de "
-              "<1 eV dado em eV le como hartree, 27x fundo demais). Se estiver "
-              "errado, rode com --e-unit (ou nomeie a coluna, ex. 'E (eV)').",
+        print(f"[dvr] WARNING: nothing in the CSV names the unit of V; inferred "
+              f"{eu} from the well depth. The criterion fails for a shallow "
+              "well (a <1 eV well given in eV reads as hartree, 27x too deep). "
+              "If that is wrong, run with --e-unit (or name the column, e.g. "
+              "'E (eV)').",
               file=sys.stderr)
-    print(f"[dvr] texto: {txt}   niveis: J=0 {len(results[0])}, "
+    print(f"[dvr] text: {txt}   levels: J=0 {len(results[0])}, "
           f"J=1 {len(results[1])}")
 
     if not args.no_pdf:
